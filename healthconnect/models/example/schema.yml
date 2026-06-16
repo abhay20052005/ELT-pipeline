@@ -1,0 +1,156 @@
+
+version: 2
+
+models:
+
+  # ─── Staging / Source Models ──────────────────────────────────────────────
+
+  - name: firsttable
+    description: >
+      Staging model for the PATIENT source table. Selects core patient
+      demographic and financial columns from Snowflake raw table.
+    columns:
+      - name: ID
+        description: "Unique patient identifier (UUID from Synthea)"
+        data_tests:
+          - not_null
+          - unique
+      - name: FIRST
+        description: "Patient first name (PII - masked for non-admin roles)"
+      - name: LAST
+        description: "Patient last name (PII - masked for non-admin roles)"
+      - name: SSN
+        description: "Social Security Number (PII - masked for non-admin roles)"
+      - name: ADDRESS
+        description: "Street address (PII - masked for non-admin roles)"
+      - name: GENDER
+        description: "Patient gender"
+      - name: CITY
+        description: "City of residence"
+      - name: STATE
+        description: "State of residence"
+      - name: ZIP
+        description: "Zip code"
+      - name: HEALTHCARE_EXPENSES
+        description: "Total lifetime healthcare expenses for this patient"
+      - name: HEALTHCARE_COVERAGE
+        description: "Total lifetime healthcare coverage received"
+
+  - name: secondtable
+    description: >
+      Staging model for the ENCOUNTER source table. Selects only the columns
+      needed for cost aggregation - patient ID, claim cost, and payer coverage.
+    columns:
+      - name: PATIENT
+        description: "Foreign key referencing the patient ID"
+        data_tests:
+          - not_null
+      - name: TOTAL_CLAIM_COST
+        description: "Full billed amount for this encounter (base fee + procedures)"
+      - name: PAYER_COVERAGE
+        description: "Amount covered by the insurance payer for this encounter"
+
+  - name: thirdtable
+    description: >
+      Staging model for the CONDITION source table. Selects patient, start date,
+      and description - used to find each patient's most recent condition.
+    columns:
+      - name: PATIENT
+        description: "Foreign key referencing the patient ID"
+        data_tests:
+          - not_null
+      - name: START
+        description: "Date when the condition was first recorded"
+      - name: DESCRIPTION
+        description: "Human-readable name of the condition (e.g. Diabetes, Hypertension)"
+
+  - name: cummulative_cost
+    description: >
+      Aggregates all historical encounter costs per patient. Computes total
+      claim cost, total payer coverage, and out-of-pocket spend. Also joins
+      patient demographic info from firsttable.
+      Note: filename has a typo (double 'm') - kept to avoid breaking downstream refs.
+    columns:
+      - name: ID
+        description: "Patient ID - primary key for this model"
+        data_tests:
+          - not_null
+          - unique
+      - name: cumulative_total_cost
+        description: "Sum of TOTAL_CLAIM_COST across all encounters for this patient"
+      - name: cumulative_payer_coverage
+        description: "Sum of PAYER_COVERAGE across all encounters"
+      - name: cumulative_out_of_pocket
+        description: "cumulative_total_cost minus cumulative_payer_coverage"
+      - name: difference
+        description: "HEALTHCARE_EXPENSES minus HEALTHCARE_COVERAGE from the patient record"
+
+  - name: latest
+    description: >
+      Finds the single most recent condition per patient using ROW_NUMBER()
+      window function ordered by START date descending. LEFT JOIN ensures
+      patients with no conditions still appear in output.
+    columns:
+      - name: ID
+        description: "Patient ID"
+        data_tests:
+          - not_null
+          - unique
+      - name: LATEST_CONDITION
+        description: "Description of the patient's most recently recorded condition. NULL if no conditions exist."
+  - name: output
+    description: >
+      Master Patient View. Joins cummulative_cost (patient demographics + costs)
+      with latest (most recent condition) to produce one consolidated row per patient.
+      This model still contains PII - use hashed or masking for research access.
+    columns:
+      - name: PATIENT_ID
+        description: "Patient UUID - primary key"
+        data_tests:
+          - not_null
+          - unique
+      - name: PATIENT_NAME
+        description: "Concatenation of FIRST and LAST name (PII)"
+      - name: LATEST_CONDITION
+        description: "Most recent diagnosed condition - can be null"
+      - name: cumulative_total_cost
+        description: "Total lifetime encounter costs"
+      - name: cumulative_out_of_pocket
+        description: "Patient's true out-of-pocket spend across all encounters"
+
+  - name: hashed
+    description: >
+      PII-free analytical model. Replaces PATIENT_ID with SHA2-256 hash so
+      researchers can track patients longitudinally without seeing real IDs.
+      All name, SSN, and address columns are dropped entirely at this layer.
+    columns:
+      - name: HASHED_ID
+        description: "SHA2-256 hash of PATIENT_ID. Deterministic - same patient always produces the same hash."
+        data_tests:
+          - not_null
+          - unique
+      - name: cumulative_total_cost
+        description: "Total lifetime encounter costs"
+      - name: cumulative_payer_coverage
+        description: "Total payer coverage across all encounters"
+      - name: cumulative_out_of_pocket
+        description: "Patient out-of-pocket spend"
+      - name: difference
+        description: "Healthcare expenses minus coverage from patient record"
+      - name: LATEST_CONDITION
+        description: "Most recent diagnosed condition"
+
+  - name: masking
+    description: >
+      Secure research view for the DATA_SCIENTIST role. Built on top of hashed
+      (no PII columns). Pre-hooks apply Snowflake column-level masking policies
+      to the raw PATIENT table and grant role access only to this view.
+      Materialized as a SECURE view so the SQL definition is hidden from
+      unprivileged users.
+    columns:
+      - name: HASHED_ID
+        description: "SHA2-256 hashed patient identifier - the only patient key visible to researchers"
+        data_tests:
+          - not_null
+      - name: LATEST_CONDITION
+        description: "Most recent condition - safe for research use"
