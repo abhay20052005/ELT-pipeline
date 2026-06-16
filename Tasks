@@ -1,0 +1,8 @@
+## The Scenario
+A healthcare provider is migrating from a legacy on-premise system to a modern cloud-based data platform. 
+You are provided with a synthetic patient dataset containing highly relational tables: *Patients, Encounters, Observations, and Conditions*.
+
+### The Task
+- **Complex Joins:** Create a consolidated "Master Patient View" that joins patients with their most recent medical condition and calculates the cumulative cost of all their historical encounters.
+- **Security (PII):** Implement a robust masking layer. Data scientists require access for research but must **never see** actual `Name`, `SSN`, or `Address`. You must provide a "Hashed ID" that remains consistent across all tables to allow for longitudinal analysis.
+- **Schema Evolution:** The source system frequently adds new fields (e.g., "Vaccination Status"). Design the pipeline to be **idempotent** and capable of handling schema changes gracefully without causing total batch failures.
