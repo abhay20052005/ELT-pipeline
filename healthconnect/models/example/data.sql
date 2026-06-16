@@ -1,8 +1,6 @@
-{{
-    config(
-        materialized='view'
-    )
-}}
+{{ config(
+    materialized='view'
+) }}
 
 WITH patient_errors AS (
     SELECT TABLE_NAME, FILE_NAME, ROW_COUNT, FIRST_ERROR_MESSAGE, LAST_LOAD_TIME
@@ -12,7 +10,6 @@ WITH patient_errors AS (
     ))
     WHERE STATUS = 'LOAD_FAILED' OR FIRST_ERROR_MESSAGE IS NOT NULL
 ),
-
 encounter_errors AS (
     SELECT TABLE_NAME, FILE_NAME, ROW_COUNT, FIRST_ERROR_MESSAGE, LAST_LOAD_TIME
     FROM TABLE(INFORMATION_SCHEMA.COPY_HISTORY(
@@ -21,7 +18,6 @@ encounter_errors AS (
     ))
     WHERE STATUS = 'LOAD_FAILED' OR FIRST_ERROR_MESSAGE IS NOT NULL
 ),
-
 observation_errors AS (
     SELECT TABLE_NAME, FILE_NAME, ROW_COUNT, FIRST_ERROR_MESSAGE, LAST_LOAD_TIME
     FROM TABLE(INFORMATION_SCHEMA.COPY_HISTORY(
@@ -30,7 +26,6 @@ observation_errors AS (
     ))
     WHERE STATUS = 'LOAD_FAILED' OR FIRST_ERROR_MESSAGE IS NOT NULL
 ),
-
 condition_errors AS (
     SELECT TABLE_NAME, FILE_NAME, ROW_COUNT, FIRST_ERROR_MESSAGE, LAST_LOAD_TIME
     FROM TABLE(INFORMATION_SCHEMA.COPY_HISTORY(
@@ -39,7 +34,6 @@ condition_errors AS (
     ))
     WHERE STATUS = 'LOAD_FAILED' OR FIRST_ERROR_MESSAGE IS NOT NULL
 ),
-
 all_errors AS (
     SELECT * FROM patient_errors
     UNION ALL
@@ -49,7 +43,6 @@ all_errors AS (
     UNION ALL
     SELECT * FROM condition_errors
 )
-
 SELECT
     TABLE_NAME,
     FILE_NAME,
