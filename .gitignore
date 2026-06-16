@@ -1,0 +1,29 @@
+# .gitignore
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.dbt_venv/
+env/
+*.venv
+
+# dbt specific
+logs/
+target/
+.dbt_packages/
+
+# IDE/editor files
+*.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
