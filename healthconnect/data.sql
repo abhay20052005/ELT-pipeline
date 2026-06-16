@@ -84,10 +84,6 @@ CREATE TABLE IF NOT EXISTS LOAD_ERRORS (
     LOGGED_AT     TIMESTAMP DEFAULT CURRENT_TIMESTAMP()
 );
 
--- Upload files via Data Ingestion (Snowsight UI: Data > Add Data > Load files into Stage)
--- Stage: @ABHAY.PUBLIC.SYNTHEA_STAGE
--- Files to upload: patients.csv, encounters.csv, observations.csv, conditions.csv
-
 TRUNCATE TABLE IF EXISTS PATIENT;
 COPY INTO PATIENT
   FROM @ABHAY.PUBLIC.SYNTHEA_STAGE/patients.csv
@@ -116,10 +112,7 @@ COPY INTO "CONDITION"
   MATCH_BY_COLUMN_NAME = 'CASE_INSENSITIVE'
   ON_ERROR = 'CONTINUE';
 
-{{ config(
-    materialized='view'
-) }}
-
+-- Log errors using CTE
 WITH patient_errors AS (
     SELECT TABLE_NAME, FILE_NAME, ROW_COUNT, FIRST_ERROR_MESSAGE, LAST_LOAD_TIME
     FROM TABLE(INFORMATION_SCHEMA.COPY_HISTORY(
