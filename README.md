@@ -1,6 +1,6 @@
 # Health-Connect
 
-This is an ETL pipeline which has been made by using dbt + Snowflake which migrates through Synthetic Synthea Patient Data into an analytics platform which has been governed and all the workflow is connected through cloud platforms. It builds a **Master Patient View** where relational databases are connected in this order and it also enforces a **PII masking layer** with consistent **HASHED ID** and is designed in an **IDEMPOTENT** manner.
+This is an ELT pipeline which has been made by using dbt + Snowflake which migrates through Synthetic Synthea Patient Data into an analytics platform which has been governed and all the workflow is connected through cloud platforms. It builds a **Master Patient View** where relational databases are connected in this order and it also enforces a **PII masking layer** with consistent **HASHED ID** and is designed in an **IDEMPOTENT** manner.
 
 ## 1. Architecture & Lineage
 
