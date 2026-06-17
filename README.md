@@ -212,6 +212,9 @@ From this sql query we have extracted the logic that `ON_ERROR = 'CONTINUE'` ski
 
 ```bash
 
+# save this file as a folder named
+#   dbt_workspace
+
 # This will load our data for analysis and if it is already there it will show us 
 # Run this in snowflake
 
